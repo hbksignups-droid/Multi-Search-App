@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Book Search</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Remove default margins and maximize viewport usage */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body {
+            height: 100%;
+            overflow: hidden;
+        }
+        
+        /* Minimal spacing for panel headers */
+        .panel-header {
+            padding: 8px 12px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        
+        /* Collapsible refine section */
+        .refine-collapsed {
+            display: none;
+        }
+        
+        /* Iframe styling */
+        iframe {
+            border: none;
+            width: 100%;
+            display: block;
+        }
+        
+        /* Compact search bar */
+        .search-container {
+            padding: 8px 12px;
+            background: #f3f4f6;
+            border-bottom: 1px solid #d1d5db;
+        }
+        
+        /* Refine button styling */
+        .refine-btn {
+            font-size: 12px;
+            padding: 4px 8px;
+            cursor: pointer;
+            color: #1f2937;
+            background: rgba(255, 255, 255, 0.5);
+            border-radius: 4px;
+            display: inline-block;
+            margin-top: 4px;
+        }
+        
+        .refine-btn:hover {
+            background: rgba(255, 255, 255, 0.8);
+        }
+        
+        /* Refine input styling */
+        .refine-input-container {
+            margin-top: 6px;
+            display: flex;
+            gap: 4px;
+        }
+        
+        .refine-input {
+            flex: 1;
+            padding: 4px 8px;
+            font-size: 13px;
+            border: 1px solid rgba(0, 0, 0, 0.2);
+            border-radius: 4px;
+        }
+        
+        .refine-search-btn {
+            padding: 4px 12px;
+            font-size: 13px;
+            background: rgba(0, 0, 0, 0.15);
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+        
+        .refine-search-btn:hover {
+            background: rgba(0, 0, 0, 0.25);
+        }
+        
+        /* Fallback message for blocked iframes */
+        .fallback-message {
+            padding: 20px;
+            text-align: center;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            margin: 8px;
+            border-radius: 4px;
+        }
+        
+        .fallback-link {
+            color: #dc2626;
+            text-decoration: underline;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="flex flex-col h-screen">
+    <!-- Compact Search Bar at Top -->
+    <div class="search-container flex-shrink-0">
+        <div class="flex gap-2">
+            <input 
+                type="text" 
+                id="mainSearchInput" 
+                placeholder="Search for books..."
+                class="flex-1 px-3 py-2 text-sm border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+            <button 
+                onclick="performMainSearch()" 
+                class="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+                Search
+            </button>
+        </div>
+    </div>
+
+    <!-- Main Content Area - Two Panels Stacked Vertically -->
+    <div class="flex-1 flex flex-col overflow-hidden">
+        
+        <!-- Romance.io Panel -->
+        <div class="flex-1 flex flex-col min-h-0">
+            <!-- Panel Header -->
+            <div class="panel-header bg-pink-500 text-white flex-shrink-0">
+                <div class="flex justify-between items-center">
+                    <span>Romance.io</span>
+                    <button 
+                        onclick="toggleRefine('romance')" 
+                        class="refine-btn"
+                        id="romanceRefineBtn"
+                    >
+                        + Refine search for this site
+                    </button>
+                </div>
+                <!-- Collapsible Refine Section -->
+                <div id="romanceRefineSection" class="refine-collapsed">
+                    <div class="refine-input-container">
+                        <input 
+                            type="text" 
+                            id="romanceRefineInput" 
+                            placeholder="Refine Romance.io search..."
+                            class="refine-input"
+                        >
+                        <button 
+                            onclick="performRefineSearch('romance')" 
+                            class="refine-search-btn"
+                        >
+                            Search
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <!-- Iframe Container -->
+            <div class="flex-1 min-h-0 bg-white">
+                <iframe 
+                    id="romanceIframe" 
+                    class="h-full"
+                    src="about:blank"
+                    onload="checkIframeLoaded('romance')"
+                ></iframe>
+                <div id="romanceFallback" class="hidden fallback-message">
+                    <p>Romance.io blocks embedded searches due to security restrictions.</p>
+                    <a id="romanceFallbackLink" href="#" target="_blank" class="fallback-link">Click to open search in new tab</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Audible.com Panel -->
+        <div class="flex-1 flex flex-col min-h-0">
+            <!-- Panel Header -->
+            <div class="panel-header bg-orange-500 text-white flex-shrink-0">
+                <div class="flex justify-between items-center">
+                    <span>Audible.com</span>
+                    <button 
+                        onclick="toggleRefine('audible')" 
+                        class="refine-btn"
+                        id="audibleRefineBtn"
+                    >
+                        + Refine search for this site
+                    </button>
+                </div>
+                <!-- Collapsible Refine Section -->
+                <div id="audibleRefineSection" class="refine-collapsed">
+                    <div class="refine-input-container">
+                        <input 
+                            type="text" 
+                            id="audibleRefineInput" 
+                            placeholder="Refine Audible.com search..."
+                            class="refine-input"
+                        >
+                        <button 
+                            onclick="performRefineSearch('audible')" 
+                            class="refine-search-btn"
+                        >
+                            Search
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <!-- Iframe Container -->
+            <div class="flex-1 min-h-0 bg-white">
+                <iframe 
+                    id="audibleIframe" 
+                    class="h-full"
+                    src="about:blank"
+                    onload="checkIframeLoaded('audible')"
+                ></iframe>
+                <div id="audibleFallback" class="hidden fallback-message">
+                    <p>Audible.com blocks embedded searches due to security restrictions.</p>
+                    <a id="audibleFallbackLink" href="#" target="_blank" class="fallback-link">Click to open search in new tab</a>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // State management for refine sections
+        const refineState = {
+            romance: false,
+            audible: false
+        };
+
+        // Toggle refine search section
+        function toggleRefine(site) {
+            const section = document.getElementById(`${site}RefineSection`);
+            const btn = document.getElementById(`${site}RefineBtn`);
+            
+            refineState[site] = !refineState[site];
+            
+            if (refineState[site]) {
+                section.classList.remove('refine-collapsed');
+                btn.textContent = '− Collapse refine search';
+            } else {
+                section.classList.add('refine-collapsed');
+                btn.textContent = '+ Refine search for this site';
+            }
+        }
+
+        // Perform main search (updates both panels)
+        function performMainSearch() {
+            const keyword = document.getElementById('mainSearchInput').value.trim();
+            if (!keyword) {
+                alert('Please enter a search term');
+                return;
+            }
+            
+            updateSearchResults('romance', keyword);
+            updateSearchResults('audible', keyword);
+        }
+
+        // Perform refine search (updates single panel)
+        function performRefineSearch(site) {
+            const keyword = document.getElementById(`${site}RefineInput`).value.trim();
+            if (!keyword) {
+                alert('Please enter a search term');
+                return;
+            }
+            
+            updateSearchResults(site, keyword);
+        }
+
+        // Update search results for a specific site
+        function updateSearchResults(site, keyword) {
+            const encodedKeyword = encodeURIComponent(keyword);
+            let url;
+            
+            if (site === 'romance') {
+                url = `https://www.romance.io/search?q=${encodedKeyword}`;
+                document.getElementById('romanceFallbackLink').href = url;
+            } else if (site === 'audible') {
+                url = `https://www.audible.com/search?keywords=${encodedKeyword}`;
+                document.getElementById('audibleFallbackLink').href = url;
+            }
+            
+            const iframe = document.getElementById(`${site}Iframe`);
+            const fallback = document.getElementById(`${site}Fallback`);
+            
+            // Hide fallback and show iframe
+            fallback.classList.add('hidden');
+            iframe.classList.remove('hidden');
+            
+            // Load the URL
+            iframe.src = url;
+        }
+
+        // Check if iframe loaded successfully
+        function checkIframeLoaded(site) {
+            const iframe = document.getElementById(`${site}Iframe`);
+            const fallback = document.getElementById(`${site}Fallback`);
+            
+            // Skip check for about:blank
+            if (iframe.src === 'about:blank' || iframe.src === '') {
+                return;
+            }
+            
+            // Try to detect if iframe is blocked
+            // Note: This is limited due to same-origin policy
+            // We'll use a timeout to check if iframe appears empty
+            setTimeout(() => {
+                try {
+                    // This will throw an error if blocked by CORS
+                    const iframeDoc = iframe.contentDocument || iframe.contentWindow.document;
+                    
+                    // If we can access it but it's empty, might be blocked
+                    if (!iframeDoc.body || iframeDoc.body.children.length === 0) {
+                        showFallback(site);
+                    }
+                } catch (e) {
+                    // Cross-origin error - iframe is likely blocked
+                    // Note: Modern browsers don't always throw errors for blocked iframes
+                    // So this fallback detection is best-effort
+                }
+            }, 2000);
+        }
+
+        // Show fallback message
+        function showFallback(site) {
+            const iframe = document.getElementById(`${site}Iframe`);
+            const fallback = document.getElementById(`${site}Fallback`);
+            
+            iframe.classList.add('hidden');
+            fallback.classList.remove('hidden');
+        }
+
+        // Allow Enter key to trigger search
+        document.getElementById('mainSearchInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                performMainSearch();
+            }
+        });
+
+        document.getElementById('romanceRefineInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                performRefineSearch('romance');
+            }
+        });
+
+        document.getElementById('audibleRefineInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                performRefineSearch('audible');
+            }
+        });
+    </script>
+</body>
+</html>
